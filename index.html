@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173b2b">
+  <title>VereinsBestellung</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brandmark">🍕</span><div><strong>VereinsBestellung</strong><small>Gemeinsam bestellen. Einfach abrechnen.</small></div></div>
+  <button id="adminOpen" class="quiet">Admin</button>
+</header>
+<main>
+  <section id="home" class="panel">
+    <p class="eyebrow">VEREINSBESTELLUNG</p>
+    <h1>Was darf's heute sein?</h1>
+    <p class="muted">Starte eine Bestellrunde oder öffne eine bestehende Runde mit ihrem Code.</p>
+    <div class="actions">
+      <button id="showCreate" class="primary">＋ Bestellrunde starten</button>
+    </div>
+    <div class="join">
+      <label for="joinCode">Bestellcode eingeben</label>
+      <div class="inline"><input id="joinCode" placeholder="z. B. PIZZA24" maxlength="16"><button id="joinBtn">Öffnen</button></div>
+    </div>
+    <div class="section-head"><h2>Offene Bestellrunden</h2><button id="refresh" class="quiet">Aktualisieren</button></div>
+    <div id="roundList" class="stack"><p class="muted">Lade Bestellrunden …</p></div>
+  </section>
+
+  <section id="createPanel" class="panel hidden">
+    <button class="back" data-home>← Zurück</button>
+    <p class="eyebrow">NEUE RUNDE</p><h1>Bestellung starten</h1>
+    <label>Dein Name<input id="creatorName" placeholder="Name"></label>
+    <label>Restaurant<select id="restaurantSelect"><option value="">Restaurants werden geladen …</option></select></label>
+    <label>Name der Runde<input id="roundTitle" placeholder="z. B. Training am Freitag"></label>
+    <label>Bestellschluss<input id="deadline" type="datetime-local"></label>
+    <button id="createRound" class="primary full">Bestellrunde erstellen</button>
+    <p id="createError" class="error"></p>
+  </section>
+
+  <section id="roundPanel" class="panel hidden">
+    <button class="back" data-home>← Übersicht</button>
+    <div class="round-title"><div><p class="eyebrow" id="roundRestaurant"></p><h1 id="roundHeading"></h1><p id="roundMeta" class="muted"></p></div><span id="roundStatus" class="pill">Offen</span></div>
+    <div class="sharebox"><div><strong>Einladungscode</strong><p id="shareCode" class="code"></p></div><button id="copyInvite">Link kopieren</button></div>
+    <div id="orderForm" class="subpanel">
+      <h2>Deine Bestellung</h2>
+      <label>Name<input id="orderName" placeholder="Dein Name"></label>
+      <label>Gericht<select id="dishSelect"><option value="">Gerichte werden geladen …</option></select></label>
+      <div class="two"><label>Anzahl<input id="dishQty" type="number" min="1" max="30" value="1"></label><label>Preis pro Stück (€)<input id="dishPrice" type="number" min="0" step="0.01" placeholder="0,00" readonly><small class="muted">Der Preis wird aus der vom Admin gepflegten Speisekarte übernommen.</small></label></div>
+      <label>Sonderwünsche (optional)<input id="dishNotes" placeholder="z. B. ohne Zwiebeln, extra Käse"></label>
+      <button id="addOrder" class="primary full">Bestellung hinzufügen</button>
+      <p class="muted tiny">Du kannst mehrere Gerichte hinzufügen. Deine Einträge kannst du anschließend bearbeiten oder löschen.</p>
+      <p id="orderError" class="error"></p>
+    </div>
+    <div class="section-head"><h2>Alle Bestellungen</h2><button id="reloadRound" class="quiet">Aktualisieren</button></div>
+    <div id="ordersView" class="stack"></div>
+    <div class="summary subpanel"><div class="section-head"><h2>Zusammenfassung für die Pizzeria</h2><button id="copySummary" class="quiet">Kopieren</button></div><div id="summaryView"></div><div class="total"><span>Gesamtsumme</span><strong id="grandTotal">0,00 €</strong></div></div>
+    <div id="creatorControls" class="creator-controls hidden"><button id="closeRound" class="danger">Bestellrunde schließen</button></div>
+  </section>
+
+  <section id="adminPanel" class="panel hidden">
+    <button class="back" data-home>← Zurück</button>
+    <p class="eyebrow">VERWALTUNG</p><h1>Admin-Bereich</h1>
+    <div id="adminLogin">
+      <p class="muted">Melde dich mit deinem Admin-Konto an.</p>
+      <label>E-Mail<input id="adminEmail" type="email" autocomplete="username"></label>
+      <label>Passwort<input id="adminPassword" type="password" autocomplete="current-password"></label>
+      <button id="adminLoginBtn" class="primary full">Anmelden</button>
+      <p class="tiny muted">Das Admin-Konto legst du einmalig in Supabase an. Anleitung siehe README.</p>
+    </div>
+    <div id="adminTools" class="hidden">
+      <div class="section-head"><h2>Restaurants</h2><button id="logoutBtn" class="quiet">Abmelden</button></div>
+      <div class="subpanel">
+        <h3>Restaurant hinzufügen</h3>
+        <label>Name<input id="newRestaurant" placeholder="z. B. Bella Pizza"></label>
+        <button id="addRestaurant" class="primary full">Restaurant speichern</button>
+      </div>
+      <div id="adminRestaurants" class="stack"></div>
+      <div class="subpanel">
+        <h3>Gerichte verwalten</h3>
+        <label>Restaurant<select id="adminRestaurantSelect"></select></label>
+        <label>Gericht<input id="newDish" placeholder="z. B. Pizza Salami"></label>
+        <label>Preis (€)<input id="newDishPrice" type="number" min="0" step="0.01" placeholder="9,50"></label>
+        <button id="addDish" class="primary full">Gericht hinzufügen</button>
+      </div>
+      <div id="adminDishes" class="stack"></div>
+    </div>
+    <p id="adminError" class="error"></p>
+  </section>
+  <div id="toast" role="status" class="toast hidden"></div>
+</main>
+<footer>VereinsBestellung · Prototyp</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body></html>

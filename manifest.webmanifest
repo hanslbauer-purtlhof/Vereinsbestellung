@@ -1,0 +1,9 @@
+{
+  "name": "VereinsBestellung",
+  "short_name": "Bestellung",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f5f1",
+  "theme_color": "#173b2b",
+  "icons": []
+}
