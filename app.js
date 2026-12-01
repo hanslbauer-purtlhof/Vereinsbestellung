@@ -1,0 +1,272 @@
+(() => {
+"use strict";
+const cfg=window.APP_CONFIG||{},configured=!!(cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY),$=id=>document.getElementById(id);
+const categories=["Salate","Pizza","Pizza Original / American Style","Pizzabrot","Pizzarolls","Calzone","Pasta","Spätzle","Aus dem Ofen","Fleischgerichte","Balkan-Grill","Geflügelgerichte","Potatoes","Fingerfood","Burger","Desserts","Sonstiges"];
+let db=null,currentRound=null,currentRoundCreator=false,restaurants=[],dishes=[];
+let activeMenuCategory="";
+let currentOptionGroups=[];
+const dishDescriptions = {
+  "Mozzarella-Salat": "Mit Mozzarella, Tomaten und frischem Basilikum",
+  "Griechischer Bauernsalat": "Mit Blattsalat, Gurken, Tomaten, frischer Paprika, Schafskäse, Peperoni, Oliven und Zwiebeln",
+  "Fantasia-Salat": "Mit Blattsalat, Schinken, Tomaten, Gurken, Karotten, Oliven, Käse, Peperoni, Thunfisch und Ei",
+  "Scampi-Salat": "Mit 7 panierten Black-Tiger-Shrimps, Cashewkernen, Croutons und hausgemachtem Joghurt",
+  "Crispy-Chicken-Salat": "Mit panierten Hähnchenbruststreifen, Tomaten, Gurken, Karotten, Käse und Ei",
+  "Chef-Salat": "Mit gebratenem Hähnchenfilet, Tomaten, Gurken, Karotten, Käse, Ei und Mais",
+  "Tomatensalat": "Mit Tomaten und Zwiebeln",
+  "Gourmet-Salat": "Mit Tomaten, Gurken, Karotten, Oliven, Peperoni, Ei, Schinken, Käse und Zwiebeln",
+  "Nizza-Salat": "Mit Tomaten, Gurken, Karotten, Oliven, Peperoni, Ei, Thunfisch, Käse und Zwiebeln",
+  "Grüner Salat": "Mit Blattsalat und Zwiebeln",
+  "Gurkensalat": "Mit Blattsalat, Gurken und eingelegter Paprika",
+  "Gemischter Salat": "Mit Blattsalat, Tomaten, Karotten, Mais, Gurken und Zwiebeln",
+  "Pizza Light": "Mit Creme Double, Hühnerfilet, Broccoli, Zucchini und Mozzarella",
+  "Pizza California": "Mit Creme Double, Hühnerfilet und frischen Tomatenwürfeln",
+  "Pizza Curry Chicken": "Mit Currysauce statt Tomatensauce, Hühnerfilet und Ananas",
+  "Pizza Hollandaise": "Mit Sauce Hollandaise statt Tomatensauce, Hühnerfilet und Broccoli",
+  "Pizza Capricciosa": "Mit Vorderschinken, Salami und verschiedenem Gemüse",
+  "Pizza Parma": "Mit Mozzarella, Parmaschinken und Rucola",
+  "Pizza Sole Mio": "Mit Vorderschinken, Champignons und Ei",
+  "Pizza Diabolo (scharf)": "Mit scharfer Salami, eingelegter Paprika, Mais und Ei",
+  "Pizza Mexicana (scharf)": "Mit Bacon, Jalapenos, frischer Paprika und Mais",
+  "Pizza Texas": "Mit Barbecuesauce statt Tomatensauce, Salami, Bacon, Zwiebeln und Mais",
+  "Pizza Alfredo": "Mit Rinderhackfleischsauce und milden Peperoni",
+  "Pizza Vulcan (scharf)": "Mit Rinderhackfleisch, scharfer Salami und Jalapenos",
+  "Pizza 100% Hot": "Mit scharfer Salami, Jalapenos, roten Zwiebeln und Tabasco",
+  "Pizza Orientalisch": "Mit Barbecuesauce statt Tomatensauce, Sucuk und frischen Zwiebeln",
+  "Pizza Döner": "Mit Dönerfleisch, frischen Zwiebeln und Creme Double",
+  "Pizza Xtreme (scharf)": "Mit Salami, scharfer Salami, Bacon, Mozzarella und Gorgonzola",
+  "Pizza Bella": "Mit 3 Zutaten nach Wahl",
+  "Pizza Mozzarella-auf-Rand": "Mit 2 Zutaten nach Wahl",
+  "XXL-Pizza Ø 60cm": "Mit 5 Zutaten nach Wahl",
+  "Pizza Sucuk": "Mit türkischer Knoblauchwurst",
+  "Pizza Istanbul": "Mit Sucuk, Champignons und milder Peperoni",
+  "Pizza Alladin": "Mit Sauce Hollandaise statt Tomatensauce, Sucuk und Mais",
+  "Pizza Bacon & Egg": "Mit Bacon, Ei und Röstzwiebeln",
+  "Pizza Scampi Deluxe": "Mit Sauce Hollandaise, frittierten Scampis, Spinat, Broccoli und frischen Tomaten",
+  "Pizza Lachs Deluxe": "Mit Sauce Hollandaise, Lachsfilet, Spinat und grobem Pfeffer",
+  "Pizza Jalapenos (scharf)": "Mit Salami und Jalapenos",
+  "Pizza Roma": "Mit Vorderschinken, Salami, Champignons und milder Peperoni",
+  "Pizza Tonno": "Mit Thunfisch und frischen Zwiebeln",
+  "Pizza Siziliana": "Mit Sardellenfilets, Kapern und Oliven",
+  "Pizza Frutti di Mare": "Mit Meeresfrüchten, frischen Zwiebeln und Knoblauch",
+  "Pizza Shrimps": "Mit Knoblauch und Shrimps",
+  "Pizza Oceanic": "Mit Thunfisch, Meeresfrüchten, Sardellenfilets und frischen Zwiebeln",
+  "Pizza Quattro Formaggi": "Mit Mozzarella, Gorgonzola und Schafskäse",
+  "Pizza Gorgonzola": "Mit Tomatenwürfeln, Gorgonzola, Spinat und Edamer",
+  "Pizza Napoli": "Mit Tomatenscheiben, Mozzarella und Basilikum",
+  "Pizza Rucola": "Mit Mozzarella, Rucola und Parmesan",
+  "Pizza Primavera": "Mit Creme Double, Tomaten, eingelegter Paprika, Mais, Oliven, Spinat und Broccoli",
+  "Pizza Vegetarisch": "Mit Tomatenscheiben, schwarzen Oliven, Paprika, Zucchini, Broccoli und Zwiebeln",
+  "Pizza Margherita": "Klassisch mit Tomatensauce und Mozzarella",
+  "Pizza Prosciutto": "Mit Vorderschinken",
+  "Pizza Salami": "Mit Tomatensauce, Edamer und Salami",
+  "Pizza Spicy Salami (scharf)": "Mit scharfer Salami",
+  "Pizza Extreme Salami (scharf)": "Mit Salami, scharfer Salami und Salsiccia",
+  "Pizza Funghi": "Mit frischen Champignons",
+  "Pizza Spinaci": "Mit frischem Spinat und Champignons",
+  "Pizza Milano": "Mit Salami und Champignons",
+  "Pizza Regina": "Mit Vorderschinken und Champignons",
+  "Pizza Hawaii": "Mit Vorderschinken und Ananas",
+  "Pizza Quattro Stagioni": "Mit Salami, Vorderschinken, Champignons und milder Peperoni",
+  "Pizza Speziale": "Mit 4 Zutaten nach Wahl",
+  "Pizza Das Original": "Mit Salsiccia, Kirschtomaten, Parmesan und Basilikum",
+  "Pizza Free Style": "Mit 4 Zutaten nach Wahl",
+  "Pizza American": "Mit Schinken, Salami, scharfer Salami und Bacon",
+  "Pizzabrot": "Mit Tomatensauce",
+  "Hot-Rolls": "Gefüllt mit Salami und scharfen Jalapenos",
+  "Döner-Rolls": "Gefüllt mit Dönerfleisch",
+  "Käse-Rolls": "Gefüllt mit Edamer und Mozzarella",
+  "Greece-Rolls": "Gefüllt mit Spinat, Schafskäse und Edamer",
+  "Tuna-Rolls": "Gefüllt mit Thunfisch",
+  "Spinaci-Rolls": "Gefüllt mit gewürztem Spinat",
+  "Sucuk-Rolls": "Gefüllt mit Sucuk",
+  "Prosciutto-Rolls": "Gefüllt mit Vorderschinken",
+  "Salami-Rolls": "Gefüllt mit Salami",
+  "Calzone Classico": "Mit Tomatensauce, Edamer, Vorderschinken, Salami, Champignons und milder Peperoni",
+  "Calzone Fantasia": "Mit Tomatensauce, Edamer und 3 Zutaten nach Wahl",
+  "Calzone Döner": "Mit Creme Double, Edamer, Dönerfleisch, Tomaten und Zwiebeln",
+  "Calzone Mafioso (scharf)": "Mit Rinderhackfleischsauce, Edamer, Zwiebeln und Chili",
+  "Calzone Toscana": "Mit Tomaten, Mozzarella und Basilikum",
+  "Calzone Luciano": "Mit Tomatensauce, Edamer, Vorderschinken und Champignons",
+  "Pasta Carbonara": "Mit Bacon, Sahne und Eigelb",
+  "Pasta all'Arrabbiata (scharf)": "Mit Speck und Zwiebeln",
+  "Gemüse-Sahne-Spätzle": "Mit Käse überbacken",
+  "Käsespätzle": "Mit Röstzwiebeln",
+  "Lasagne al Forno": "Nach original italienischer Art",
+  "Rahmschnitzel": "180 g paniertes Schnitzel mit Gemüse-Sahnesauce und Spätzle",
+  "Currywurst": "Mit Pommes frites",
+  "Hähnchengeschnetzeltes": "Mit Gemüse-Sahnesauce und Reis",
+  "Cotoleta Bolognese": "Mit Tomatensauce und Käse überbacken, dazu Pommes frites oder Reis",
+  "Cordon Bleu": "180 g Schweinefleisch, mit Pommes frites und Ketchup",
+  "Wiener Schnitzel": "Ca. 180 g Schnitzel mit Pommes frites und Ketchup",
+  "Pljeskavica mit Pommes Frites (ca. 200g)": "100 % Rinderhacksteak nach eigenem Rezept, dazu Ajvar und Zwiebeln",
+  "Pljeskavica im Fladenbrot (ca. 200g)": "Rinderhacksteak mit Ajvar und Zwiebeln",
+  "Pljeskavica - Feta mit Pommes Frites (ca. 250g)": "Rinderhacksteak gefüllt mit Schafskäse und Schmand, dazu Ajvar und Zwiebeln",
+  "Pljeskavica - Feta im Fladenbrot (ca. 250g)": "Rinderhacksteak gefüllt mit Schafskäse und Schmand, dazu Ajvar und Zwiebeln",
+  "Cevapcici im Fladenbrot (5 Stück)": "100 % Rind nach eigenem Rezept, dazu Ajvar und Zwiebeln",
+  "Cevapcici mit Pommes Frites (10 Stück)": "100 % Rind nach eigenem Rezept, dazu Ajvar und Zwiebeln",
+  "Cevapcici im Fladenbrot (10 Stück)": "100 % Rind nach eigenem Rezept, dazu Ajvar und Zwiebeln",
+  "Thai-Curry-Ente mit Reis": "Entenstücke in Thai-Curry-Sauce, serviert mit Reis",
+  "Thai-Curry-Chicken mit Reis": "Hähnchenstücke in Thai-Curry-Sauce, serviert mit Reis",
+  "Knusprige Ente Süß-Sauer mit Reis": "Knusprige Entenstücke in süß-saurer Sauce, serviert mit Reis",
+  "Chicken Wings (12 Stück)": "Mit süßer Chilisauce",
+  "Potato mit all'Arrabbiatasauce und Speck (scharf)": "Ofenkartoffel mit scharfer Arrabbiatasauce und knusprigem Speck",
+  "Potato mit orginal italienischer Bolognesesauce mit Rinderhack": "Ofenkartoffel mit Bolognesesauce aus Rinderhack",
+  "Potato mit Chefsauce": "Ofenkartoffel mit cremiger Chefsauce",
+  "Potato mit Emilianasauce": "Ofenkartoffel mit Emilianasauce",
+  "Potato mit milder Gemüse-Sahnesauce": "Ofenkartoffel mit milder Gemüsesauce",
+  "Potato mit milder Schinken-Sahnesauce": "Ofenkartoffel mit Schinken-Sahnesauce",
+  "Potato mit leichter Tomatensauce": "Ofenkartoffel mit leichter Tomatensauce",
+  "Chili-Cheese-Peppers (7 Stück)": "Panierte Jalapenos mit Käsefüllung und Remoulade",
+  "Chinesische Frühlingsrollen (8 Stück)": "Mit süßer Chilisauce",
+  "Crispy-Chicken-Fingers (5 Stück)": "Hähnchenfilets in knuspriger Panade mit süßer Chili-Sauce",
+  "Mozzarella-Sticks (8 Stück)": "Knusprig paniert und mit geschmolzenem Mozzarella",
+  "Pommes frites": "Mit Ketchup",
+  "Chili-Cheese Pommes frites": "Mit Chili-Cheese-Sauce und Jalapenos",
+  "Chinesische Frühlingsrollen (12 Stück)": "Mit süßer Chilisauce",
+  "Chinesische Frühlingsrollen (20 Stück)": "Mit süßer Chilisauce",
+  "Chili-Cheese-Nuggets (8 Stück)": "Gefüllt mit würzigem Käse und Chili",
+  "Chili-Cheese-Nuggets (12 Stück)": "Gefüllt mit würzigem Käse und Chili",
+  "Chicken Nuggets (8 Stück)": "Mit süßer Chilisauce",
+  "Chicken Nuggets (12 Stück)": "Mit süßer Chilisauce",
+  "Calamari Fritti (400g)": "Panierte Tintenfischringe",
+  "Scampi Fritti (8 Stück)": "Panierte Scampis mit Cocktail-Dip",
+  "Scampi Fritti (12 Stück)": "Panierte Scampis mit Cocktail-Dip",
+  "Bella Pizza Spezial Burger": "200 g Rindfleisch, Brioche, Salat, rote Zwiebeln, Tomaten, Rinder-Bacon, Cheddar, Spiegelei, Burger- und Barbecue-Sauce",
+  "Balkan Burger": "200 g hausgemachtes Rindfleisch-Patty, Salat, Zwiebeln und Tomate",
+  "Crispy Chicken Burger": "Mit Salat, Gurke, Tomate und Sauce nach Wahl",
+  "Xtreme-Burger": "400 g Rindfleisch, Brioche, Barbecuesauce, Bacon, Röstzwiebeln, Cheddar, Salat, Tomaten und Jalapenos",
+  "Chili-Cheese-Burger": "200 g Rindfleisch, Brioche, Chili-Cheese-Sauce, Cheddar und Jalapenos",
+  "Classic Burger": "200 g Rindfleisch, Brioche, Cheddar, Salat, Tomaten, Gurke, Zwiebeln und Burgersauce"
+};
+
+function normalizeDishName(value){
+ return String(value||"").toLocaleLowerCase("de-DE").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+}
+const normalizedDishDescriptions=Object.fromEntries(Object.entries(dishDescriptions).map(([k,v])=>[normalizeDishName(k),v]));
+function descriptionForDish(d){
+ const exact=normalizedDishDescriptions[normalizeDishName(d.name)];
+ if(exact)return exact;
+ // Varianten mit Zusatzgrößen oder Mengenangaben am Ende sicher abgleichen
+ const key=normalizeDishName(d.name).replace(/\s+\d+\s*(stuck|g|ml|l)?$/,"").trim();
+ return normalizedDishDescriptions[key]||"";
+}
+function installMenuDescriptionStyles(){
+ if(document.getElementById("menuDescriptionStyles"))return;
+ const style=document.createElement("style");style.id="menuDescriptionStyles";
+ style.textContent=".menu-item-copy{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}.menu-item-copy strong{display:block}.menu-item-copy small.menu-item-description{display:block;color:var(--muted,#a9a9a9);font-size:.78rem;line-height:1.35;white-space:normal;font-weight:400}.menu-item{align-items:center}";
+ document.head.appendChild(style);
+}
+
+const euro=n=>Number(n||0).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const show=id=>{["home","createPanel","roundPanel","adminPanel"].forEach(x=>$(x).classList.toggle("hidden",x!==id));window.scrollTo(0,0)};
+const toast=m=>{ $("toast").textContent=m;$("toast").classList.remove("hidden");setTimeout(()=>$("toast").classList.add("hidden"),2600)};
+const fail=(id,e)=>$(id).textContent=e?.message||String(e);
+async function session(){if(!db)throw Error("Supabase nicht verbunden. config.js prüfen.");const {data,error}=await db.auth.getSession();if(error)throw error;if(!data.session){const {error:e}=await db.auth.signInAnonymously();if(e)throw e}}
+async function init(){
+ $("newDishCategory").innerHTML=categories.map(c=>`<option>${esc(c)}</option>`).join("");
+ if(!configured){$("roundList").textContent="Supabase ist nicht verbunden. Bitte config.js prüfen.";return}
+ db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);await session();await loadRestaurants();await loadRounds();
+ const code=new URLSearchParams(location.search).get("code");if(code)openRound(code);
+}
+async function loadRestaurants(){
+ const {data,error}=await db.from("restaurants").select("*").eq("active",true).order("name");if(error)throw error;restaurants=data||[];
+ $("restaurantSelect").innerHTML=restaurants.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")||'<option value="">Noch keine Restaurants vorhanden</option>';
+ $("adminRestaurantSelect").innerHTML=restaurants.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")||'<option value="">Noch keine Restaurants vorhanden</option>';
+ $("adminRestaurants").innerHTML=restaurants.map(r=>`<div class="list-card"><strong>${esc(r.name)}</strong><button data-rdel="${r.id}">Deaktivieren</button></div>`).join("");
+ document.querySelectorAll("[data-rdel]").forEach(b=>b.onclick=()=>deactivateRestaurant(b.dataset.rdel));
+}
+async function deactivateRestaurant(id){if(!confirm("Restaurant deaktivieren?"))return;const {error}=await db.from("restaurants").update({active:false}).eq("id",id);if(error)toast(error.message);else{await loadRestaurants();toast("Restaurant deaktiviert.")}}
+async function loadRounds(){
+ const {data,error}=await db.from("rounds").select("id,title,code,status,deadline,created_at,restaurants(name)").eq("status","open").order("created_at",{ascending:false});if(error){$("roundList").textContent=error.message;return}
+ $("roundList").innerHTML=(data||[]).map(r=>`<div class="list-card"><div><strong>${esc(r.title)}</strong><small>${esc(r.restaurants?.name||"Restaurant")} · Code ${esc(r.code)}${r.deadline?" · bis "+new Date(r.deadline).toLocaleString("de-DE"):""}</small></div><button data-open="${esc(r.code)}">Öffnen</button></div>`).join("")||'<p class="muted">Aktuell gibt es keine offenen Bestellrunden.</p>';
+ document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openRound(b.dataset.open));
+}
+async function openRound(code){try{
+ await session();const {data,error}=await db.from("rounds").select("*,restaurants(name)").eq("code",code.trim().toUpperCase()).maybeSingle();if(error)throw error;if(!data)throw Error("Bestellrunde nicht gefunden.");
+ currentRound=data;const {data:u}=await db.auth.getUser();window._userId=u.user?.id||null;currentRoundCreator=!!u.user&&u.user.id===data.created_by;
+ $("roundRestaurant").textContent=data.restaurants?.name||"";$("roundHeading").textContent=data.title;$("roundMeta").textContent=data.deadline?"Bestellschluss: "+new Date(data.deadline).toLocaleString("de-DE"):"Kein Bestellschluss festgelegt";$("roundStatus").textContent=data.status==="open"?"Offen":"Geschlossen";$("roundStatus").classList.toggle("closed",data.status!=="open");$("shareCode").textContent=data.code;$("creatorControls").classList.toggle("hidden",!currentRoundCreator);$("closeRound").textContent=data.status==="open"?"Bestellrunde schließen":"Bestellrunde wieder öffnen";$("closeRound").classList.toggle("reopen",data.status!=="open");$("closeRound").classList.toggle("danger",data.status==="open");$("orderForm").classList.toggle("hidden",data.status!=="open");
+ const {data:menu,error:me}=await db.from("menu_items").select("*").eq("restaurant_id",data.restaurant_id).eq("active",true).order("name");if(me)throw me;dishes=menu||[];
+ $("dishSelect").innerHTML=dishes.length?categories.map(c=>{const a=dishes.filter(d=>(d.category||"Sonstiges")===c);return a.length?`<optgroup label="${esc(c)}">${a.map(d=>`<option value="${d.id}">${esc(d.name)} · ${euro(d.price)}</option>`).join("")}</optgroup>`:""}).join(""):'<option value="">Keine Gerichte hinterlegt</option>';
+ activeMenuCategory=categories.find(c=>dishes.some(d=>(d.category||"Sonstiges")===c))||"";
+ renderMenuPicker();priceForDish();loadDishOptions();$("dishSelect").onchange=()=>{priceForDish();renderMenuPicker();loadDishOptions()};$("dishSearch").oninput=renderMenuPicker;show("roundPanel");await loadOrders();
+ }catch(e){toast(e.message)}}
+function selectedOptionState(){
+ const chosen=[];
+ document.querySelectorAll("[data-option-group]").forEach(el=>{
+  const group=currentOptionGroups.find(g=>g.id===el.dataset.optionGroup);if(!group)return;
+  const inputs=[...el.querySelectorAll("input:checked")];
+  inputs.forEach(input=>{const opt=(group.menu_option_items||[]).find(o=>o.id===input.value);if(opt)chosen.push({group_id:group.id,group_name:group.name,option_id:opt.id,name:opt.name,price_delta:Number(opt.price_delta||0)});});
+ });
+ return chosen;
+}
+function priceForDish(){const d=dishes.find(x=>x.id===$("dishSelect").value);const extras=selectedOptionState().reduce((s,o)=>s+o.price_delta,0);$("dishPrice").value=d?euro(Number(d.price)+extras):"";if($("optionPrice"))$("optionPrice").textContent=d?euro(Number(d.price)+extras):euro(0)}
+async function loadDishOptions(){
+ const d=dishes.find(x=>x.id===$("dishSelect").value);currentOptionGroups=[];const host=$("dishOptions");if(!host)return;
+ if(!d){host.innerHTML="";priceForDish();return;}
+ const {data,error}=await db.from("menu_option_groups").select("*,menu_option_items(*)").eq("restaurant_id",currentRound.restaurant_id).eq("active",true).order("sort_order");
+ if(error){host.innerHTML='<p class="error">Zusatzoptionen konnten nicht geladen werden: '+esc(error.message)+'</p>';priceForDish();return;}
+ currentOptionGroups=(data||[]).filter(g=>g.scope_type==='restaurant'||(g.scope_type==='category'&&g.category===(d.category||'Sonstiges'))||(g.scope_type==='product'&&g.menu_item_id===d.id)).map(g=>({...g,menu_option_items:(g.menu_option_items||[]).filter(o=>o.active).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0))})).filter(g=>g.menu_option_items.length);
+ renderDishOptions();priceForDish();
+}
+function renderDishOptions(){
+ const host=$("dishOptions");if(!host)return;
+ host.innerHTML=currentOptionGroups.map(g=>`<fieldset class="option-group" data-option-group="${g.id}"><legend>${esc(g.name)} ${g.required?'<span class="required-tag">Pflicht</span>':'<span class="muted">Optional</span>'}</legend>${g.selection_type==='multiple'?`<small class="muted">${g.min_select||0} bis ${g.max_select||g.menu_option_items.length} Auswahl(en)</small>`:''}${g.menu_option_items.map(o=>`<label class="option-choice"><span><input type="${g.selection_type==='multiple'?'checkbox':'radio'}" name="option_${g.id}" value="${o.id}" data-price-delta="${Number(o.price_delta||0)}"> ${esc(o.name)}</span><strong>${Number(o.price_delta||0)>0?'+'+euro(o.price_delta):Number(o.price_delta||0)<0?euro(o.price_delta):'inklusive'}</strong></label>`).join('')}</fieldset>`).join('');
+ host.querySelectorAll('input').forEach(i=>i.addEventListener('change',()=>{priceForDish();}));
+}
+function validateDishOptions(){
+ const chosen=selectedOptionState();
+ for(const g of currentOptionGroups){const count=chosen.filter(o=>o.group_id===g.id).length;const min=g.required?Math.max(1,g.min_select||1):(g.min_select||0);const max=g.max_select||g.menu_option_items.length;if(count<min)return `Bitte bei „${g.name}“ mindestens ${min} Auswahl treffen.`;if(count>max)return `Bei „${g.name}“ sind höchstens ${max} Auswahlen erlaubt.`;}
+ return null;
+}
+
+function renderMenuPicker(){
+ installMenuDescriptionStyles();
+ const search=$("dishSearch").value.trim().toLocaleLowerCase("de-DE");
+ const available=categories.filter(c=>dishes.some(d=>(d.category||"Sonstiges")===c));
+ if(!activeMenuCategory||!available.includes(activeMenuCategory))activeMenuCategory=available[0]||"";
+ $("menuCategories").innerHTML=available.map(c=>`<button type="button" class="menu-category ${c===activeMenuCategory&&!search?"active":""}" data-menu-category="${esc(c)}">${esc(c)}</button>`).join("");
+ document.querySelectorAll("[data-menu-category]").forEach(b=>b.onclick=()=>{activeMenuCategory=b.dataset.menuCategory;$("dishSearch").value="";renderMenuPicker()});
+ const filtered=dishes.filter(d=>{const description=descriptionForDish(d);const haystack=(d.name+" "+(d.category||"")+" "+description).toLocaleLowerCase("de-DE");const matchesSearch=!search||haystack.includes(search);return matchesSearch&&(search||(d.category||"Sonstiges")===activeMenuCategory)});
+ $("menuItems").innerHTML=filtered.length?filtered.map(d=>{const description=descriptionForDish(d);return `<button type="button" class="menu-item ${$("dishSelect").value===d.id?"selected":""}" data-menu-dish="${d.id}"><span class="menu-item-copy"><strong>${esc(d.name)}</strong>${description?`<small class="menu-item-description">${esc(description)}</small>`:`<small>${esc(d.category||"Sonstiges")}</small>`}</span><span class="menu-item-price">${euro(d.price)}</span><span class="menu-item-action">${$("dishSelect").value===d.id?"Ausgewählt":"＋"}</span></button>`}).join(""):'<p class="muted menu-empty">Keine passenden Gerichte gefunden.</p>';
+ document.querySelectorAll("[data-menu-dish]").forEach(b=>b.onclick=()=>{$("dishSelect").value=b.dataset.menuDish;priceForDish();renderMenuPicker();loadDishOptions()});
+}
+
+async function loadOrders(){
+ const {data,error}=await db.from("order_items").select("*").eq("round_id",currentRound.id).order("created_at");if(error){$("ordersView").textContent=error.message;return}const rows=data||[],groups={};rows.forEach(x=>(groups[x.user_name]??=[]).push(x));
+ $("ordersView").innerHTML=Object.entries(groups).map(([n,items])=>`<div class="order-person"><h3>${esc(n)} <small>· ${euro(items.reduce((s,x)=>s+x.unit_price*x.quantity,0))}</small></h3>${items.map(x=>`<div class="order-line"><div><strong>${x.quantity} × ${esc(x.dish_name)}</strong><small>${x.notes?esc(x.notes)+" · ":""}${(x.selected_options||[]).map(o=>esc(o.group_name+": "+o.name)).join(" · ")}${(x.selected_options||[]).length?" · ":""}${euro(x.unit_price)} pro Stück</small></div>${x.owner_id===window._userId?`<button data-del="${x.id}">Entfernen</button>`:""}</div>`).join("")}</div>`).join("")||'<p class="muted">Noch keine Bestellungen.</p>';
+ document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>deleteOrder(b.dataset.del));
+ const sums={};rows.forEach(x=>{const optionText=(x.selected_options||[]).map(o=>o.group_name+": "+o.name).join(", ");const k=x.dish_name+"||"+(x.notes||"")+"||"+optionText;if(!sums[k])sums[k]={name:x.dish_name,notes:x.notes,optionText,qty:0,total:0};sums[k].qty+=x.quantity;sums[k].total+=x.unit_price*x.quantity});
+ $("summaryView").innerHTML=Object.values(sums).map(x=>`<div class="summary-line"><div><strong>${x.qty} × ${esc(x.name)}</strong>${x.optionText?`<small>${esc(x.optionText)}</small>`:""}${x.notes?`<small>Sonderwunsch: ${esc(x.notes)}</small>`:""}</div><strong>${euro(x.total)}</strong></div>`).join("")||'<p class="muted">Noch keine Einträge.</p>';
+ $("grandTotal").textContent=euro(rows.reduce((s,x)=>s+x.unit_price*x.quantity,0));window.summaryText=[`Bestellung: ${currentRound.title} (${currentRound.restaurants?.name||""})`,...Object.values(sums).map(x=>`${x.qty} × ${x.name}${x.optionText?" ("+x.optionText+")":""}${x.notes?" – "+x.notes:""} – ${euro(x.total)}`),"Gesamt: "+$("grandTotal").textContent].join("\n");
+}
+async function deleteOrder(id){const rowCheck=await db.from("order_items").select("id,owner_id").eq("id",id).maybeSingle();if(rowCheck.error){toast(rowCheck.error.message);return}if(!rowCheck.data||rowCheck.data.owner_id!==window._userId){toast("Du kannst nur deine eigenen Bestellungen entfernen.");return}if(!confirm("Möchtest du deinen eigenen Bestellungseintrag wirklich entfernen?"))return;const {error}=await db.from("order_items").delete().eq("id",id).eq("owner_id",window._userId);if(error)toast(error.message);else{toast("Dein Eintrag wurde entfernt.");await loadOrders()}}
+$("showCreate").onclick=()=>show("createPanel");$("homeLink").onclick=e=>{e.preventDefault();show("home")};document.querySelectorAll("[data-home]").forEach(b=>b.onclick=()=>show("home"));
+$("refresh").onclick=loadRounds;$("reloadRound").onclick=loadOrders;$("joinBtn").onclick=()=>openRound($("joinCode").value);
+$("createRound").onclick=async()=>{try{$("createError").textContent="";await session();const name=$("creatorName").value.trim(),restaurant_id=$("restaurantSelect").value,title=$("roundTitle").value.trim();if(!name||!restaurant_id||!title)throw Error("Bitte Name, Restaurant und Rundenname ausfüllen.");const {data:u,error:ue}=await db.auth.getUser();if(ue)throw ue;const code=Math.random().toString(36).slice(2,8).toUpperCase();const {data,error}=await db.from("rounds").insert({title,restaurant_id,code,deadline:$("deadline").value||null,created_by:u.user.id,creator_name:name,status:"open"}).select().single();if(error)throw error;await openRound(data.code)}catch(e){fail("createError",e)}};
+$("addOrder").onclick=async()=>{try{$("orderError").textContent="";await session();const name=$("orderName").value.trim(),dish=dishes.find(x=>x.id===$("dishSelect").value),qty=Number($("dishQty").value);if(!name||!dish||!Number.isInteger(qty)||qty<1||qty>30)throw Error("Bitte Name, Gericht und Anzahl zwischen 1 und 30 angeben.");const optionError=validateDishOptions();if(optionError)throw Error(optionError);const selected=selectedOptionState(),unitPrice=Number(dish.price)+selected.reduce((s,o)=>s+o.price_delta,0);const {data:u,error:ue}=await db.auth.getUser();if(ue)throw ue;window._userId=u.user.id;const {error}=await db.from("order_items").insert({round_id:currentRound.id,owner_id:u.user.id,user_name:name,dish_id:dish.id,dish_name:dish.name,unit_price:unitPrice,quantity:qty,notes:$("dishNotes").value.trim(),selected_options:selected});if(error)throw error;$("dishNotes").value="";$("dishQty").value="1";await loadDishOptions();toast("Bestellung hinzugefügt.");await loadOrders()}catch(e){fail("orderError",e)}};
+$("copyInvite").onclick=async()=>{const url=location.href.split("?")[0]+"?code="+currentRound.code;try{await navigator.clipboard.writeText(url);toast("Einladungslink kopiert.")}catch{toast("Einladungscode: "+currentRound.code)}};
+$("copySummary").onclick=async()=>{try{await navigator.clipboard.writeText(window.summaryText||"");toast("Zusammenfassung kopiert.")}catch{toast("Kopieren im Browser nicht verfügbar.")}};
+$("closeRound").onclick=async()=>{const reopening=currentRound.status==="closed";const question=reopening?"Bestellrunde wieder öffnen? Teilnehmer können danach erneut bestellen.":"Willst du die Bestellrunde wirklich schließen?\n\nEs kann dann niemand mehr eine Bestellung abgeben.";if(!confirm(question))return;const nextStatus=reopening?"open":"closed";const {error}=await db.from("rounds").update({status:nextStatus}).eq("id",currentRound.id);if(error)toast(error.message);else{toast(reopening?"Bestellrunde wieder geöffnet.":"Bestellrunde geschlossen.");await openRound(currentRound.code)}};
+$("adminOpen").onclick=()=>show("adminPanel");
+$("adminLoginBtn").onclick=async()=>{try{$("adminError").textContent="";const {error}=await db.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});if(error)throw error;$("adminLogin").classList.add("hidden");$("adminTools").classList.remove("hidden");await loadRestaurants();await loadAdminDishes();await loadAdminOptionDishList()}catch(e){fail("adminError",e)}};
+$("logoutBtn").onclick=async()=>{await db.auth.signOut();$("adminLogin").classList.remove("hidden");$("adminTools").classList.add("hidden");await session()};
+$("addRestaurant").onclick=async()=>{try{const name=$("newRestaurant").value.trim();if(!name)throw Error("Bitte einen Namen eingeben.");const {error}=await db.from("restaurants").insert({name});if(error)throw error;$("newRestaurant").value="";await loadRestaurants();toast("Restaurant gespeichert.")}catch(e){fail("adminError",e)}};
+$("addDish").onclick=async()=>{try{const restaurant_id=$("adminRestaurantSelect").value,name=$("newDish").value.trim(),category=$("newDishCategory").value,price=Number($("newDishPrice").value);if(!restaurant_id||!name||!Number.isFinite(price)||price<0)throw Error("Bitte Restaurant, Gericht und gültigen Preis angeben.");const {error}=await db.from("menu_items").insert({restaurant_id,name,category,price});if(error)throw error;$("newDish").value="";$("newDishPrice").value="";await loadAdminDishes();toast("Gericht gespeichert.")}catch(e){fail("adminError",e)}};
+$("adminRestaurantSelect").onchange=async()=>{await loadAdminDishes();await loadAdminOptionDishList()};$("reloadAdmin").onclick=async()=>{await loadAdminDishes();await loadAdminOptionDishList()};$("optionDishSelect").onchange=loadAdminOptionGroups;$("optionCategorySelect").onchange=loadAdminOptionGroups;$("addOptionGroup").onclick=addOptionGroup;
+async function loadAdminDishes(){const id=$("adminRestaurantSelect").value;if(!id){$("adminDishes").innerHTML="";return}const {data,error}=await db.from("menu_items").select("*").eq("restaurant_id",id).order("category").order("name");if(error){fail("adminError",error);return}$("adminDishes").innerHTML=(data||[]).map(d=>`<div class="list-card"><div><strong>${esc(d.name)}</strong><small>${esc(d.category)} · ${euro(d.price)}${d.active?"":" · deaktiviert"}</small></div><div class="inline"><button data-edit="${d.id}">Bearbeiten</button><button data-toggle="${d.id}" data-active="${d.active}">${d.active?"Deaktivieren":"Aktivieren"}</button></div></div>`).join("")||'<p class="muted">Noch keine Gerichte hinterlegt.</p>';
+ document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editDish(b.dataset.edit));document.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=()=>toggleDish(b.dataset.toggle,b.dataset.active==="true"))}
+async function editDish(id){const {data,error}=await db.from("menu_items").select("*").eq("id",id).single();if(error){toast(error.message);return}const name=prompt("Gerichtname:",data.name);if(name===null)return;const p=prompt("Preis in Euro:",String(data.price));if(p===null)return;const cat=prompt("Kategorie:",data.category);if(cat===null)return;const price=Number(p.replace(",","."));if(!name.trim()||!Number.isFinite(price)||price<0){toast("Ungültige Eingabe.");return}const {error:e}=await db.from("menu_items").update({name:name.trim(),price,category:cat.trim()||"Sonstiges"}).eq("id",id);if(e)toast(e.message);else{await loadAdminDishes();toast("Gericht aktualisiert.")}}
+async function toggleDish(id,active){const {error}=await db.from("menu_items").update({active:!active}).eq("id",id);if(error)toast(error.message);else{await loadAdminDishes();toast(active?"Gericht deaktiviert.":"Gericht aktiviert.")}}
+
+async function loadAdminOptionDishList(){const id=$("adminRestaurantSelect").value;if(!id)return;const {data,error}=await db.from("menu_items").select("id,name,category").eq("restaurant_id",id).order("category").order("name");if(error){fail("adminError",error);return;}$("optionDishSelect").innerHTML=(data||[]).map(d=>`<option value="${d.id}">${esc(d.category)} · ${esc(d.name)}</option>`).join("")||'<option value="">Keine Gerichte</option>';const cats=[...new Set((data||[]).map(d=>d.category||"Sonstiges"))];$("optionCategorySelect").innerHTML=cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");await loadAdminOptionGroups();}
+async function loadAdminOptionGroups(){const restaurantId=$("adminRestaurantSelect").value;if(!restaurantId){$("adminOptionGroups").innerHTML="";return;}const {data,error}=await db.from("menu_option_groups").select("*,menu_option_items(*)").eq("restaurant_id",restaurantId).order("sort_order");if(error){fail("adminError",error);return;}const rows=data||[];$("adminOptionGroups").innerHTML=rows.map(g=>{const target=g.scope_type==='restaurant'?'Ganzes Restaurant':g.scope_type==='category'?'Kategorie: '+g.category:'Produkt: '+(g.menu_item_id===$("optionDishSelect").value?'ausgewähltes Gericht':'einzelnes Gericht');return `<div class="subpanel"><div class="section-head"><div><strong>${esc(g.name)}</strong><small>${esc(target)} · ${g.selection_type==='multiple'?'Mehrfachauswahl':'Einzelauswahl'} · ${g.required?'Pflicht':'Optional'} · ${g.active?'Aktiv':'Inaktiv'}</small></div><div class="inline"><button data-g-edit="${g.id}">Bearbeiten</button><button data-g-del="${g.id}" class="danger">Löschen</button></div></div><div class="stack">${(g.menu_option_items||[]).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)).map(o=>`<div class="list-card"><div><strong>${esc(o.name)}</strong><small>${Number(o.price_delta||0)===0?'Im Preis inklusive':'Aufpreis '+euro(o.price_delta)} · ${o.active?'Aktiv':'Inaktiv'}</small></div><div class="inline"><button data-o-edit="${o.id}">Bearbeiten</button><button data-o-del="${o.id}" class="danger">Löschen</button></div></div>`).join('')}</div><button data-o-add="${g.id}" class="quiet full">＋ Auswahlmöglichkeit hinzufügen</button></div>`}).join("")||'<p class="muted">Noch keine Auswahlgruppen angelegt.</p>';document.querySelectorAll('[data-g-edit]').forEach(b=>b.onclick=()=>editOptionGroup(b.dataset.gEdit));document.querySelectorAll('[data-g-del]').forEach(b=>b.onclick=()=>deleteOptionGroup(b.dataset.gDel));document.querySelectorAll('[data-o-add]').forEach(b=>b.onclick=()=>addOptionItem(b.dataset.oAdd));document.querySelectorAll('[data-o-edit]').forEach(b=>b.onclick=()=>editOptionItem(b.dataset.oEdit));document.querySelectorAll('[data-o-del]').forEach(b=>b.onclick=()=>deleteOptionItem(b.dataset.oDel));}
+async function addOptionGroup(){const name=$("newOptionGroupName").value.trim();if(!name){toast("Bitte einen Gruppennamen eingeben.");return;}const scope=$("newOptionScope").value,restaurant_id=$("adminRestaurantSelect").value,productId=$("optionDishSelect").value,category=$("optionCategorySelect").value,type=$("newOptionGroupType").value,required=$("newOptionGroupRequired").checked,min=Math.max(0,Number($("newOptionGroupMin").value)||0),max=Math.max(1,Number($("newOptionGroupMax").value)||1);if(!restaurant_id){toast("Bitte zuerst ein Restaurant auswählen.");return;}if(scope==='product'&&!productId){toast("Bitte ein Produkt auswählen.");return;}if(scope==='category'&&!category){toast("Bitte eine Produktgruppe auswählen.");return;}const row={restaurant_id,scope_type:scope,menu_item_id:scope==='product'?productId:null,category:scope==='category'?category:null,name,selection_type:type,required,min_select:required?Math.max(1,min):min,max_select:type==='single'?1:max,active:true};const {error}=await db.from("menu_option_groups").insert(row);if(error)toast(error.message);else{$("newOptionGroupName").value="";await loadAdminOptionGroups();toast("Auswahlgruppe gespeichert.");}}
+async function editOptionGroup(id){const {data,error}=await db.from("menu_option_groups").select("*").eq("id",id).single();if(error){toast(error.message);return;}const name=prompt("Name der Auswahlgruppe:",data.name);if(name===null)return;const type=prompt("Auswahlart: single = eine Auswahl, multiple = mehrere Auswahlen",data.selection_type);if(type===null)return;if(!["single","multiple"].includes(type.trim())){toast("Bitte single oder multiple eingeben.");return;}const required=confirm("Soll die Auswahl verpflichtend sein? OK = Pflicht, Abbrechen = optional.");const minRaw=prompt("Mindestauswahl:",String(required?Math.max(1,data.min_select||1):(data.min_select||0)));if(minRaw===null)return;const maxRaw=prompt("Maximalauswahl:",String(type.trim()==="single"?1:(data.max_select||2)));if(maxRaw===null)return;const min=Math.max(required?1:0,Number(minRaw)),max=type.trim()==="single"?1:Number(maxRaw);if(!Number.isInteger(min)||!Number.isInteger(max)||max<1||min>max){toast("Ungültige Mindest- oder Maximalauswahl.");return;}const {error:e}=await db.from("menu_option_groups").update({name:name.trim(),selection_type:type.trim(),required,min_select:min,max_select:max}).eq("id",id);if(e)toast(e.message);else{await loadAdminOptionGroups();toast("Auswahlgruppe aktualisiert.");}}
+async function deleteOptionGroup(id){if(!confirm("Auswahlgruppe samt Auswahlmöglichkeiten löschen?"))return;const {error}=await db.from("menu_option_groups").delete().eq("id",id);if(error)toast(error.message);else{await loadAdminOptionGroups();toast("Auswahlgruppe gelöscht.");}}
+async function addOptionItem(groupId){const name=prompt("Name der Auswahlmöglichkeit:");if(name===null||!name.trim())return;const raw=prompt("Aufpreis in Euro (0 für inklusive):","0");if(raw===null)return;const price=Number(raw.replace(',','.'));if(!Number.isFinite(price)||price<0){toast("Ungültiger Aufpreis.");return;}const {error}=await db.from("menu_option_items").insert({group_id:groupId,name:name.trim(),price_delta:price,active:true});if(error)toast(error.message);else{await loadAdminOptionGroups();toast("Auswahlmöglichkeit gespeichert.");}}
+async function editOptionItem(id){const {data,error}=await db.from("menu_option_items").select("*").eq("id",id).single();if(error){toast(error.message);return;}const name=prompt("Name:",data.name);if(name===null)return;const raw=prompt("Aufpreis in Euro:",String(data.price_delta||0));if(raw===null)return;const price=Number(raw.replace(',','.'));if(!name.trim()||!Number.isFinite(price)||price<0){toast("Ungültige Eingabe.");return;}const {error:e}=await db.from("menu_option_items").update({name:name.trim(),price_delta:price}).eq("id",id);if(e)toast(e.message);else{await loadAdminOptionGroups();toast("Auswahlmöglichkeit aktualisiert.");}}
+async function deleteOptionItem(id){if(!confirm("Auswahlmöglichkeit löschen?"))return;const {error}=await db.from("menu_option_items").delete().eq("id",id);if(error)toast(error.message);else{await loadAdminOptionGroups();toast("Auswahlmöglichkeit gelöscht.");}}
+
+init().catch(e=>{$("roundList").textContent=e.message});
+})();
