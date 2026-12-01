@@ -33,3 +33,13 @@ input,select{display:block;width:100%;min-width:0;margin-top:6px;padding:12px 13
 .dish-options{display:grid;gap:10px;margin:14px 0}.option-group{border:1px solid #51452e;border-radius:13px;padding:12px 14px;min-width:0}.option-group legend{padding:0 6px;color:#e1c477;font-weight:800}.required-tag{font-size:10px;background:#4b2424;color:#ffdede;border-radius:99px;padding:3px 7px;margin-left:5px}.option-choice{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #38312a;margin:0;font-weight:500}.option-choice:first-of-type{border-top:0}.option-choice span{display:flex;align-items:center;gap:8px;min-width:0}.option-choice input,.check-label input{width:auto;min-height:0;margin:0;accent-color:#d4b36a}.option-choice strong{white-space:nowrap;color:#dfc17a;font-size:13px}.option-total{display:flex;justify-content:space-between;gap:12px;margin:4px 0 14px}.option-total strong{color:#e1c477}.check-label{display:flex;align-items:center;gap:9px}.admin-option-tools{margin-top:18px}
 
 .archive-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.archive-actions button{font-size:12px;padding:8px 10px}
+
+/* Admin-Navigation: getrennte Bereiche und restaurantbezogene Verwaltung */
+.admin-toolbar{position:sticky;top:0;z-index:3;margin:18px 0 24px;padding:8px 0;background:#151515}
+.admin-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #51452e;padding-bottom:12px}
+.admin-nav-btn{background:#1b1915;color:#d9c17f;border:1px solid #594829;padding:10px 14px}
+.admin-nav-btn.active{background:linear-gradient(135deg,#e5cc85,#b58b3c);color:#17130b;border-color:#d4b36a}
+.admin-logout{margin-left:auto}
+.admin-view>h2{margin:8px 0}
+.restaurant-card{align-items:center}
+@media(max-width:560px){.admin-toolbar{margin:12px 0 20px}.admin-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.admin-nav-btn{padding:10px 5px;font-size:12px}.admin-logout{grid-column:1/-1;margin:0;width:100%}.restaurant-card{align-items:flex-start;flex-direction:column}.restaurant-card .inline{width:100%}.restaurant-card .inline button{flex:1}}
