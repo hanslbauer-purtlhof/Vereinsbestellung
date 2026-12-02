@@ -208,11 +208,34 @@ function selectedOptionState(){
  document.querySelectorAll("[data-option-group]").forEach(el=>{
   const group=currentOptionGroups.find(g=>g.id===el.dataset.optionGroup);if(!group)return;
   const inputs=[...el.querySelectorAll("input:checked")];
-  inputs.forEach(input=>{const opt=(group.menu_option_items||[]).find(o=>o.id===input.value);if(opt)chosen.push({group_id:group.id,group_name:group.name,option_id:opt.id,name:opt.name,price_delta:Number(opt.price_delta||0),pricing_mode:group.pricing_mode||'delta'});});
+  inputs.forEach(input=>{const opt=(group.menu_option_items||[]).find(o=>o.id===input.value);if(opt)chosen.push({group_id:group.id,group_name:group.name,option_id:opt.id,name:opt.name,price_delta:Number(opt.price_delta||0),pricing_mode:group.pricing_mode||'delta',size_price_deltas:opt.size_price_deltas||null});});
  });
  return chosen;
 }
-function calculateDishUnitPrice(dish,selected){const totalChoice=selected.find(o=>o.pricing_mode==="total");const base=totalChoice?totalChoice.price_delta:Number(dish?.price||0);return base+selected.filter(o=>o.pricing_mode!=="total").reduce((sum,o)=>sum+o.price_delta,0)}
+function selectedPizzaSize(selected){
+ const sizeChoice=selected.find(o=>/^(größe|groesse|pizzagröße|pizzagroesse)$/i.test(String(o.group_name||"").trim()));
+ if(!sizeChoice)return null;
+ const n=String(sizeChoice.name||"").toLocaleLowerCase("de-DE");
+ if(n.includes("single"))return "Single";
+ if(n.includes("jumbo"))return "Jumbo";
+ if(n.includes("family"))return "Family";
+ if(n.includes("party"))return "Party";
+ return null;
+}
+function optionSurcharge(option,size){
+ const prices=option.size_price_deltas;
+ if(prices&&size&&Object.prototype.hasOwnProperty.call(prices,size)){
+  const value=prices[size];
+  return value===null||value===""?0:Number(value)||0;
+ }
+ return Number(option.price_delta||0);
+}
+function calculateDishUnitPrice(dish,selected){
+ const totalChoice=selected.find(o=>o.pricing_mode==="total");
+ const base=totalChoice?totalChoice.price_delta:Number(dish?.price||0);
+ const size=selectedPizzaSize(selected);
+ return base+selected.filter(o=>o.pricing_mode!=="total"&&o.group_name!=="Größe").reduce((sum,o)=>sum+optionSurcharge(o,size),0);
+}
 function priceForDish(){const d=dishes.find(x=>x.id===$("dishSelect").value);const price=d?calculateDishUnitPrice(d,selectedOptionState()):0;$("dishPrice").value=d?euro(price):"";if($("optionPrice"))$("optionPrice").textContent=d?euro(price):euro(0)}
 async function loadDishOptions(){
  const d=dishes.find(x=>x.id===$("dishSelect").value);currentOptionGroups=[];const host=$("dishOptions");if(!host)return;
@@ -296,7 +319,7 @@ async function loadAdminOptionGroups(){
  $("adminOptionGroups").innerHTML=rows.map(g=>{
   const linked=(g.menu_option_group_products||[]).map(x=>names.get(x.menu_item_id)).filter(Boolean);
   const target=g.scope_type==='restaurant'?'Ganzes Restaurant':g.scope_type==='category'?'Kategorie: '+g.category:'Produkte: '+(linked.length?linked.join(', '):(g.menu_item_id?names.get(g.menu_item_id)||'Gericht nicht gefunden':'Keine Produkte zugeordnet'));
-  return `<div class="subpanel option-admin-card"><div class="section-head option-admin-head"><div class="option-admin-title"><strong>${esc(g.name)}</strong><small>${esc(target)}</small><small>${g.pricing_mode==='total'?'Gesamtpreis':'Aufpreis'} · ${g.selection_type==='multiple'?'Mehrfachauswahl':'Einzelauswahl'} · ${g.required?'Pflicht':'Optional'} · ${g.active?'Aktiv':'Inaktiv'}</small></div><div class="option-admin-actions"><button data-g-copy="${g.id}">Für Produkt kopieren</button><button data-g-edit="${g.id}">Bearbeiten</button><button data-g-del="${g.id}" class="danger">Löschen</button></div></div><div class="stack">${(g.menu_option_items||[]).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)).map(o=>`<div class="list-card option-item-card"><div><strong>${esc(o.name)}</strong><small>${g.pricing_mode==='total'?'Gesamtpreis '+euro(o.price_delta):Number(o.price_delta||0)===0?'Im Preis inklusive':'Aufpreis '+euro(o.price_delta)} · ${o.active?'Aktiv':'Inaktiv'}</small></div><div class="option-admin-actions"><button data-o-edit="${o.id}">Bearbeiten</button><button data-o-del="${o.id}" class="danger">Löschen</button></div></div>`).join('')}</div><button data-o-add="${g.id}" class="quiet full">＋ Auswahlmöglichkeit hinzufügen</button></div>`;
+  return `<div class="subpanel option-admin-card"><div class="section-head option-admin-head"><div class="option-admin-title"><strong>${esc(g.name)}</strong><small>${esc(target)}</small><small>${g.pricing_mode==='total'?'Gesamtpreis':'Aufpreis'} · ${g.selection_type==='multiple'?'Mehrfachauswahl':'Einzelauswahl'} · ${g.required?'Pflicht':'Optional'} · ${g.active?'Aktiv':'Inaktiv'}</small></div><div class="option-admin-actions"><button data-g-copy="${g.id}">Für Produkt kopieren</button><button data-g-edit="${g.id}">Bearbeiten</button><button data-g-del="${g.id}" class="danger">Löschen</button></div></div><div class="stack">${(g.menu_option_items||[]).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)).map(o=>`<div class="list-card option-item-card"><div><strong>${esc(o.name)}</strong><small>${g.pricing_mode==='total'?'Gesamtpreis '+euro(o.price_delta):o.size_price_deltas?['Single','Jumbo','Family','Party'].map(s=>s+': '+(o.size_price_deltas[s]===null||o.size_price_deltas[s]===''?'offen':euro(o.size_price_deltas[s]))).join(' · '):(Number(o.price_delta||0)===0?'Im Preis inklusive':'Aufpreis '+euro(o.price_delta))} · ${o.active?'Aktiv':'Inaktiv'}</small></div><div class="option-admin-actions"><button data-o-edit="${o.id}">Bearbeiten</button><button data-o-del="${o.id}" class="danger">Löschen</button></div></div>`).join('')}</div><button data-o-add="${g.id}" class="quiet full">＋ Auswahlmöglichkeit hinzufügen</button></div>`;
  }).join("")||'<p class="muted">Noch keine Auswahlgruppen angelegt.</p>';
  document.querySelectorAll('[data-g-edit]').forEach(b=>b.onclick=()=>editOptionGroup(b.dataset.gEdit));
  document.querySelectorAll('[data-g-copy]').forEach(b=>b.onclick=()=>copyOptionGroupToProduct(b.dataset.gCopy));
@@ -355,8 +378,58 @@ async function finishCopyOptionGroup(productId){
 }
 async function editOptionGroup(id){const {data,error}=await db.from("menu_option_groups").select("*").eq("id",id).single();if(error){toast(error.message);return;}const name=prompt("Name der Auswahlgruppe:",data.name);if(name===null)return;const pricingMode=prompt("Preisberechnung: delta = Aufpreis, total = Gesamtpreis",data.pricing_mode||'delta');if(pricingMode===null)return;if(!['delta','total'].includes(pricingMode.trim())){toast('Bitte delta oder total eingeben.');return;}const type=prompt("Auswahlart: single = eine Auswahl, multiple = mehrere Auswahlen",data.selection_type);if(type===null)return;if(pricingMode.trim()==='total'&&type.trim()==='multiple'){toast('Gesamtpreise sind nur mit Einzelauswahl möglich.');return;}if(!["single","multiple"].includes(type.trim())){toast("Bitte single oder multiple eingeben.");return;}const required=confirm("Soll die Auswahl verpflichtend sein? OK = Pflicht, Abbrechen = optional.");const minRaw=prompt("Mindestauswahl:",String(required?Math.max(1,data.min_select||1):(data.min_select||0)));if(minRaw===null)return;const maxRaw=prompt("Maximalauswahl:",String(type.trim()==="single"?1:(data.max_select||2)));if(maxRaw===null)return;const min=Math.max(required?1:0,Number(minRaw)),max=type.trim()==="single"?1:Number(maxRaw);if(!Number.isInteger(min)||!Number.isInteger(max)||max<1||min>max){toast("Ungültige Mindest- oder Maximalauswahl.");return;}const {error:e}=await db.from("menu_option_groups").update({name:name.trim(),pricing_mode:pricingMode.trim(),selection_type:type.trim(),required,min_select:min,max_select:max}).eq("id",id);if(e)toast(e.message);else{await loadAdminOptionGroups();toast("Auswahlgruppe aktualisiert.");}}
 async function deleteOptionGroup(id){if(!confirm("Auswahlgruppe samt Auswahlmöglichkeiten löschen?"))return;const {error}=await db.from("menu_option_groups").delete().eq("id",id);if(error)toast(error.message);else{await loadAdminOptionGroups();toast("Auswahlgruppe gelöscht.");}}
-async function addOptionItem(groupId){const {data:group,error:groupError}=await db.from('menu_option_groups').select('pricing_mode').eq('id',groupId).single();if(groupError){toast(groupError.message);return;}const total=group.pricing_mode==='total';const name=prompt("Name der Auswahlmöglichkeit:");if(name===null||!name.trim())return;const raw=prompt(total?"Gesamtpreis des Gerichts in Euro:":"Aufpreis in Euro (0 für inklusive):","0");if(raw===null)return;const price=Number(raw.replace(',','.'));if(!Number.isFinite(price)||price<0){toast("Ungültiger Aufpreis.");return;}const {error}=await db.from("menu_option_items").insert({group_id:groupId,name:name.trim(),price_delta:price,active:true});if(error)toast(error.message);else{await loadAdminOptionGroups();toast("Auswahlmöglichkeit gespeichert.");}}
-async function editOptionItem(id){const {data,error}=await db.from("menu_option_items").select("*,menu_option_groups(pricing_mode)").eq("id",id).single();if(error){toast(error.message);return;}const total=data.menu_option_groups?.pricing_mode==='total';const name=prompt("Name:",data.name);if(name===null)return;const raw=prompt(total?"Gesamtpreis des Gerichts in Euro:":"Aufpreis in Euro:",String(data.price_delta||0));if(raw===null)return;const price=Number(raw.replace(',','.'));if(!name.trim()||!Number.isFinite(price)||price<0){toast("Ungültige Eingabe.");return;}const {error:e}=await db.from("menu_option_items").update({name:name.trim(),price_delta:price}).eq("id",id);if(e)toast(e.message);else{await loadAdminOptionGroups();toast("Auswahlmöglichkeit aktualisiert.");}}
+async function askSizePrices(existing){
+ const enabled=confirm("Sollen für diese Zutat unterschiedliche Aufpreise je Pizza-/Calzone-Größe gelten?\n\nOK = größenabhängige Aufpreise\nAbbrechen = normaler einheitlicher Aufpreis");
+ if(!enabled)return null;
+ const result={};
+ for(const size of ["Single","Jumbo","Family","Party"]){
+  const previous=existing&&Object.prototype.hasOwnProperty.call(existing,size)&&existing[size]!==null?String(existing[size]).replace(".",","):"";
+  const raw=prompt("Aufpreis für "+size+" (Euro). Leer lassen = 0 €:",previous);
+  if(raw===null)return undefined;
+  if(raw.trim()===""){result[size]=null;continue;}
+  const value=Number(raw.replace(",","."));
+  if(!Number.isFinite(value)||value<0){toast("Ungültiger Preis für "+size+".");return undefined;}
+  result[size]=value;
+ }
+ return result;
+}
+async function addOptionItem(groupId){
+ const {data:group,error:groupError}=await db.from('menu_option_groups').select('pricing_mode').eq('id',groupId).single();
+ if(groupError){toast(groupError.message);return;}
+ const total=group.pricing_mode==='total';
+ const name=prompt("Name der Auswahlmöglichkeit:");if(name===null||!name.trim())return;
+ let price=0,sizePrices=null;
+ if(!total){
+  const raw=prompt("Einheitlicher Aufpreis in Euro (0, wenn nur Größenpreise verwendet werden):","0");
+  if(raw===null)return;price=Number(raw.replace(',','.'));
+  if(!Number.isFinite(price)||price<0){toast("Ungültiger Aufpreis.");return;}
+  sizePrices=await askSizePrices(null);if(sizePrices===undefined)return;
+ }else{
+  const raw=prompt("Gesamtpreis des Gerichts in Euro:","0");if(raw===null)return;
+  price=Number(raw.replace(',','.'));if(!Number.isFinite(price)||price<0){toast("Ungültiger Preis.");return;}
+ }
+ const {error}=await db.from("menu_option_items").insert({group_id:groupId,name:name.trim(),price_delta:price,size_price_deltas:sizePrices,active:true});
+ if(error)toast(error.message);else{await loadAdminOptionGroups();toast("Auswahlmöglichkeit gespeichert.");}
+}
+async function editOptionItem(id){
+ const {data,error}=await db.from("menu_option_items").select("*,menu_option_groups(pricing_mode)").eq("id",id).single();
+ if(error){toast(error.message);return;}
+ const total=data.menu_option_groups?.pricing_mode==='total';
+ const name=prompt("Name:",data.name);if(name===null)return;
+ let price=Number(data.price_delta||0),sizePrices=data.size_price_deltas||null;
+ if(total){
+  const raw=prompt("Gesamtpreis des Gerichts in Euro:",String(data.price_delta||0));if(raw===null)return;
+  price=Number(raw.replace(',','.'));if(!Number.isFinite(price)||price<0){toast("Ungültiger Preis.");return;}
+  sizePrices=null;
+ }else{
+  const raw=prompt("Einheitlicher Aufpreis in Euro (0, wenn nur Größenpreise verwendet werden):",String(data.price_delta||0));if(raw===null)return;
+  price=Number(raw.replace(',','.'));if(!Number.isFinite(price)||price<0){toast("Ungültiger Aufpreis.");return;}
+  sizePrices=await askSizePrices(data.size_price_deltas||null);if(sizePrices===undefined)return;
+ }
+ if(!name.trim()){toast("Bitte einen Namen eingeben.");return;}
+ const {error:e}=await db.from("menu_option_items").update({name:name.trim(),price_delta:price,size_price_deltas:sizePrices}).eq("id",id);
+ if(e)toast(e.message);else{await loadAdminOptionGroups();toast("Auswahlmöglichkeit aktualisiert.");}
+}
 async function deleteOptionItem(id){if(!confirm("Auswahlmöglichkeit löschen?"))return;const {error}=await db.from("menu_option_items").delete().eq("id",id);if(error)toast(error.message);else{await loadAdminOptionGroups();toast("Auswahlmöglichkeit gelöscht.");}}
 
 
