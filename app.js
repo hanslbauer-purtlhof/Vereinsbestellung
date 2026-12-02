@@ -310,7 +310,7 @@ async function addOptionGroup(){
  if(!restaurant_id){toast("Bitte zuerst ein Restaurant auswählen.");return;}
  if(scope==='product'&&!productIds.length){toast("Bitte mindestens ein Produkt auswählen.");return;}
  if(scope==='category'&&!category){toast("Bitte eine Produktgruppe auswählen.");return;}
- const row={restaurant_id,scope_type:scope,menu_item_id:null,category:scope==='category'?category:null,name,selection_type:type,required,min_select:required?Math.max(1,min):min,max_select:type==='single'?1:max,active:true};
+ const row={restaurant_id,scope_type:scope,menu_item_id:scope==='product'?productIds[0]:null,category:scope==='category'?category:null,name,selection_type:type,required,min_select:required?Math.max(1,min):min,max_select:type==='single'?1:max,active:true};
  const {data,error}=await db.from("menu_option_groups").insert(row).select("id").single();if(error){toast(error.message);return;}
  if(scope==='product'){
   const links=productIds.map(menu_item_id=>({group_id:data.id,menu_item_id}));
@@ -324,7 +324,7 @@ async function copyOptionGroupToProduct(id){
  const {data:products,error:pe}=await db.from("menu_items").select("id,name,category").eq("restaurant_id",group.restaurant_id).order("name");if(pe){toast(pe.message);return;}
  const choices=(products||[]).map((p,i)=>`${i+1}: ${p.name}`).join("\n");const answer=prompt("Für welches Produkt soll eine unabhängige Kopie erstellt werden?\n\n"+choices+"\n\nNummer eingeben:");if(answer===null)return;
  const selected=products?.[Number(answer)-1];if(!selected){toast("Ungültige Produktnummer.");return;}
- const clone={restaurant_id:group.restaurant_id,scope_type:"product",menu_item_id:null,category:null,name:group.name,selection_type:group.selection_type,required:group.required,min_select:group.min_select,max_select:group.max_select,active:group.active};
+ const clone={restaurant_id:group.restaurant_id,scope_type:"product",menu_item_id:selected.id,category:null,name:group.name,selection_type:group.selection_type,required:group.required,min_select:group.min_select,max_select:group.max_select,active:group.active};
  const {data:newGroup,error:ge}=await db.from("menu_option_groups").insert(clone).select("id").single();if(ge){toast(ge.message);return;}
  const {error:le}=await db.from("menu_option_group_products").insert({group_id:newGroup.id,menu_item_id:selected.id});if(le){await db.from("menu_option_groups").delete().eq("id",newGroup.id);toast(le.message);return;}
  const oldItems=group.menu_option_items||[];if(oldItems.length){const copied=oldItems.map(o=>({group_id:newGroup.id,name:o.name,price_delta:o.price_delta,active:o.active,sort_order:o.sort_order}));const {error:ie}=await db.from("menu_option_items").insert(copied);if(ie){await db.from("menu_option_groups").delete().eq("id",newGroup.id);toast("Kopie konnte nicht vollständig erstellt werden: "+ie.message);return;}}
