@@ -43,3 +43,29 @@ input,select{display:block;width:100%;min-width:0;margin-top:6px;padding:12px 13
 .admin-view>h2{margin:8px 0}
 .restaurant-card{align-items:center}
 @media(max-width:560px){.admin-toolbar{margin:12px 0 20px}.admin-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.admin-nav-btn{padding:10px 5px;font-size:12px}.admin-logout{grid-column:1/-1;margin:0;width:100%}.restaurant-card{align-items:flex-start;flex-direction:column}.restaurant-card .inline{width:100%}.restaurant-card .inline button{flex:1}}
+
+/* Mobile-first Auswahlgruppenverwaltung */
+.option-product-picker{margin:14px 0;padding:12px;border:1px solid #51452e;border-radius:12px;background:#15130f;min-width:0}
+.option-product-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:260px;overflow:auto;margin:9px 0;padding:2px}
+.option-product{display:flex;align-items:flex-start;gap:8px;min-width:0;margin:0;padding:10px;border:1px solid #49402e;border-radius:9px;background:#1d1a14;font-weight:500}
+.option-product input{width:18px;min-width:18px;min-height:18px;height:18px;margin:2px 0 0;accent-color:#d4b36a}
+.option-product span{display:block;min-width:0;overflow-wrap:anywhere}
+.option-product strong,.option-product small{display:block;line-height:1.3}
+.option-product small{margin-top:3px;font-size:11px}
+.option-admin-card{min-width:0;overflow:hidden}
+.option-admin-head{align-items:flex-start;margin:0 0 14px;min-width:0}
+.option-admin-title{min-width:0;flex:1;overflow-wrap:anywhere}
+.option-admin-title strong,.option-admin-title small{display:block;line-height:1.4}
+.option-admin-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:100%}
+.option-admin-actions button{padding:8px 10px;font-size:12px;white-space:normal}
+.option-item-card{align-items:flex-start;min-width:0}
+.option-item-card>div:first-child{min-width:0;overflow-wrap:anywhere}
+@media(max-width:560px){
+ .option-product-list{grid-template-columns:1fr;max-height:220px}
+ .option-admin-head{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+ .option-admin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ .option-admin-actions button{width:100%;min-width:0;padding:9px 6px;font-size:12px}
+ .option-item-card{display:flex;flex-direction:column;gap:9px}
+ .option-item-card .option-admin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .option-admin-card{padding:13px}
+}
