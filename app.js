@@ -235,25 +235,20 @@ function optionSurcharge(option,size){
   return value===null||value===""?0:Number(value)||0;
  }
  return Number(option.price_delta||0);
-}function optionPriceLabel(option,size){
+}
+function optionPriceLabel(option,size){
  const prices=option.size_price_deltas;
-
  if(prices&&typeof prices==="object"){
-  if(!size)return "Größe wählen";
-
-  if(Object.prototype.hasOwnProperty.call(prices,size)){
+  if(size&&Object.prototype.hasOwnProperty.call(prices,size)){
    const value=prices[size];
    return euro(value===null||value===""?0:Number(value)||0);
   }
-
-  return "Preis fehlt";
+  return ["Single","Jumbo","Family","Party"].map(key=>{
+   const value=Object.prototype.hasOwnProperty.call(prices,key)?prices[key]:null;
+   return key+": "+(value===null||value===""?"—":euro(Number(value)||0));
+  }).join(" · ");
  }
-
- return Number(option.price_delta||0)>0
-  ? "+"+euro(option.price_delta)
-  : Number(option.price_delta||0)<0
-   ? euro(option.price_delta)
-   : "0,00 €";
+ return Number(option.price_delta||0)>0?"+"+euro(option.price_delta):Number(option.price_delta||0)<0?euro(option.price_delta):"0,00 €";
 }
 function updateOptionPriceLabels(){
  const selected=selectedOptionState();
