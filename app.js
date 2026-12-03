@@ -243,10 +243,7 @@ function optionPriceLabel(option,size){
    const value=prices[size];
    return euro(value===null||value===""?0:Number(value)||0);
   }
-  return ["Single","Jumbo","Family","Party"].map(key=>{
-   const value=Object.prototype.hasOwnProperty.call(prices,key)?prices[key]:null;
-   return key+": "+(value===null||value===""?"—":euro(Number(value)||0));
-  }).join(" · ");
+  return "Bitte Größe wählen";
  }
  return Number(option.price_delta||0)>0?"+"+euro(option.price_delta):Number(option.price_delta||0)<0?euro(option.price_delta):"0,00 €";
 }
