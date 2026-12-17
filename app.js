@@ -163,7 +163,23 @@ const show=id=>{["home","createPanel","roundPanel","adminPanel"].forEach(x=>$(x)
 const toast=m=>{ $("toast").textContent=m;$("toast").classList.remove("hidden");setTimeout(()=>$("toast").classList.add("hidden"),2600)};
 const fail=(id,e)=>$(id).textContent=e?.message||String(e);
 async function session(){if(!db)throw Error("Supabase nicht verbunden. config.js prüfen.");const {data,error}=await db.auth.getSession();if(error)throw error;if(!data.session){const {error:e}=await db.auth.signInAnonymously();if(e)throw e}}
-async function init(){
+function initDisclaimer() {
+    const modal = document.getElementById("disclaimerModal");
+    const acceptButton = document.getElementById("disclaimerAccept");
+
+    if (!modal || !acceptButton) {
+        console.error("Disclaimer-Elemente nicht gefunden.");
+        return;
+    }
+
+    modal.style.display = "flex";
+
+    acceptButton.onclick = function(e) {
+        e.preventDefault();
+        modal.remove();
+    };
+}
+  async function init(){
   initDisclaimer();
  $("newDishCategory").innerHTML=categories.map(c=>`<option>${esc(c)}</option>`).join("");
  if(!configured){$("roundList").textContent="Supabase ist nicht verbunden. Bitte config.js prüfen.";return}
