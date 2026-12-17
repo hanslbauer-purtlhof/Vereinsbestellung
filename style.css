@@ -69,3 +69,89 @@ input,select{display:block;width:100%;min-width:0;margin-top:6px;padding:12px 13
  .option-item-card .option-admin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  .option-admin-card{padding:13px}
 }
+
+/* =================================
+   HINWEISFENSTER BESTELLRUNDE
+================================= */
+
+.disclaimer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(0, 0, 0, 0.85);
+  overflow-y: auto;
+}
+
+.disclaimer-box {
+  width: 100%;
+  max-width: 490px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 26px 23px;
+  background: #151515;
+  color: #f4efe3;
+  border: 1px solid #9b7938;
+  border-radius: 18px;
+  box-shadow: 0 15px 50px #000b;
+}
+
+.disclaimer-icon {
+  color: #d4b36a;
+  font-size: 34px;
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.disclaimer-box h2 {
+  color: #e1c477;
+  text-align: center;
+  font-size: 21px;
+  line-height: 1.3;
+  margin: 0 0 20px;
+}
+
+.disclaimer-box h3 {
+  color: #e1c477;
+  font-size: 16px;
+  margin: 20px 0 8px;
+}
+
+.disclaimer-box p,
+.disclaimer-box li {
+  color: #d8d1c3;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.disclaimer-box ul {
+  padding-left: 20px;
+}
+
+.disclaimer-box li {
+  margin-bottom: 10px;
+}
+
+.disclaimer-box button {
+  width: 100%;
+  margin-top: 18px;
+  padding: 15px;
+  border-radius: 11px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+@media(max-width:560px) {
+  .disclaimer-box {
+    padding: 23px 19px;
+    max-height: 88vh;
+  }
+
+  .disclaimer-box h2 {
+    font-size: 19px;
+  }
+}
+
