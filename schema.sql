@@ -23,6 +23,8 @@ create table if not exists public.rounds (
   code text not null unique,
   status text not null default 'open' check (status in ('open','closed')),
   deadline timestamptz,
+  closed_at timestamptz,
+  archived_at timestamptz,
   created_by uuid not null references auth.users(id),
   creator_name text not null,
   created_at timestamptz not null default now()
